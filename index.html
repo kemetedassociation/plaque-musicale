@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaque musicale en bois</title>
+<meta name="description" content="Personnalisez votre plaque musicale en bois : chanson, photo, code scannable, puis téléchargez le fichier prêt à graver.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier chaleureux, simple, rassurant pour un client non technicien
+   IDEA: l'établi du graveur — la plaque posée sur le bois, le rouge du trait de découpe laser
+   PICTURE: la plaque elle-même, grande, mise à jour en direct
+   COLOUR and TYPE: noyer profond + blanc, rouge laser en accent ; Montserrat (la même que sur la plaque)
+   LAYOUT: aperçu à gauche sur bande noyer, réglages en colonne à droite, mode d'emploi dessous */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#16110d);--ink:light-dark(#1d1612,#f1ebe4);--mute:light-dark(#6d625a,#b3a79c);--line:light-dark(#e4ddd5,#3a2f27);--panel:light-dark(#fff,#1f1914);--walnut:#2a1c13;--red:#e0402a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(5vw,16px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+header b{font-size:20px}header span{color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:1240px;margin:auto}
+.stage{background:radial-gradient(120% 90% at 30% 20%,#4a3324,var(--walnut));padding:clamp(24px,4vw,56px);display:grid;align-items:start;justify-items:center;min-height:560px}
+.stage>div{position:sticky;top:24px;width:100%;display:grid;justify-items:center;gap:14px}
+#prev{width:100%;max-width:440px;height:auto;max-height:78vh;filter:drop-shadow(0 18px 28px rgba(0,0,0,.55))}
+.stage small{color:#d9c8b8;font-size:13px;text-align:center}
+form{padding:clamp(20px,3vw,40px);display:grid;gap:22px;background:var(--panel)}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:18px;margin:0 0 8px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
+label{font-size:14px;font-weight:600;display:grid;gap:5px}
+.hint{font-size:13px;color:var(--mute);font-weight:500;margin:0}
+input[type=text],input[type=url],input[type=number],select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.check{display:flex;align-items:center;gap:10px;font-weight:500;min-height:36px}.check input{width:20px;height:20px;accent-color:var(--red)}
+button,.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+#status{font-size:13px;min-height:1.2em;margin:0}#status.err{color:var(--red)}
+.help{max-width:1240px;margin:auto;padding:clamp(28px,4vw,64px) max(5vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(24px,4vw,56px)}
+.help ol{padding-left:22px;margin:0;display:grid;gap:10px}.help li::marker{color:var(--red);font-weight:700}
+.help ul{padding-left:20px;margin:0;display:grid;gap:8px}
+.contact{border-left:4px solid var(--red);padding:6px 14px;margin-top:16px}
+footer{padding:20px max(5vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{min-height:0}.stage>div{position:static}#prev{max-height:60vh}}
+</style>
+</head>
+<body>
+<header><b>Plaque musicale</b><span>Votre chanson, gravée dans le bois</span></header>
+<main>
+  <section class="stage" aria-label="Aperçu"><div>
+    <svg id="prev" role="img" aria-label="Aperçu de la plaque"></svg>
+    <small id="dims"></small>
+  </div></section>
+  <form id="f" autocomplete="off">
+    <h1>Créez votre plaque</h1>
+    <fieldset>
+      <h2>La chanson</h2>
+      <label>Lien Spotify
+        <input type="url" id="link" placeholder="https://open.spotify.com/track/…">
+      </label>
+      <p class="hint">Dans Spotify : ⋯ sur la chanson → Partager → Copier le lien. Collez-le ici, le titre et la pochette se remplissent tout seuls.</p>
+      <p id="status" role="status"></p>
+      <div class="row">
+        <label>Titre <input type="text" id="title" maxlength="60"></label>
+        <label>Artiste <input type="text" id="artist" maxlength="60"></label>
+      </div>
+      <div class="row">
+        <label>Durée (min:s) <input type="text" id="dur" inputmode="numeric" placeholder="3:30"></label>
+        <label>Moment figé <input type="range" id="pos" min="0" max="100"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <h2>La photo</h2>
+      <p class="hint">Gardez la pochette ou mettez votre photo : elle sera gravée en noir et blanc, recadrée en carré.</p>
+      <div class="btns">
+        <label class="btn" for="file">Choisir ma photo</label>
+        <input type="file" id="file" accept="image/*" hidden>
+        <button type="button" id="useCover">Remettre la pochette</button>
+      </div>
+      <div class="row">
+        <label>Contraste <input type="range" id="contrast" min="60" max="200"></label>
+        <label>Luminosité <input type="range" id="bright" min="-60" max="60"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <h2>Le message</h2>
+      <label>Dédicace (facultatif) <input type="text" id="dedic" maxlength="60" placeholder="Pour toujours · 14.02.2026"></label>
+    </fieldset>
+    <fieldset>
+      <h2>Le format</h2>
+      <div class="row">
+        <label>Taille
+          <select id="fmt">
+            <option value="130x180">13 × 18 cm</option>
+            <option value="150x200">15 × 20 cm</option>
+            <option value="200x250">20 × 25 cm</option>
+            <option value="210x297">A4 · 21 × 29,7 cm</option>
+            <option value="300x400">30 × 40 cm</option>
+            <option value="custom">Sur mesure</option>
+          </select>
+        </label>
+        <label>Coins
+          <select id="radius"><option value="0">Droits</option><option value="4">Arrondis</option><option value="10">Très arrondis</option></select>
+        </label>
+      </div>
+      <div class="row" id="customRow" hidden>
+        <label>Largeur (mm) <input type="number" id="cw" min="80" max="600"></label>
+        <label>Hauteur (mm) <input type="number" id="ch" min="100" max="800"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cut"> Ajouter le contour de découpe (trait rouge)</label>
+    </fieldset>
+    <div class="btns">
+      <button type="button" class="primary" id="dlSvg">Télécharger le fichier à graver</button>
+      <button type="button" id="dlPng">Télécharger l'aperçu (image)</button>
+      <button type="button" id="reset">Recommencer</button>
+    </div>
+  </form>
+</main>
+<section class="help">
+  <div>
+    <h2>Mode d'emploi</h2>
+    <ol>
+      <li><b>Trouvez la chanson</b> dans l'application Spotify, touchez ⋯ puis Partager → Copier le lien.</li>
+      <li><b>Collez le lien</b> dans le premier champ. Le titre, la pochette et le code scannable apparaissent sur la plaque.</li>
+      <li><b>Personnalisez</b> : corrigez le titre, ajoutez l'artiste, la durée, une dédicace. Mettez votre propre photo si vous le souhaitez.</li>
+      <li><b>Testez le code</b> : dans Spotify, ouvrez Rechercher puis l'icône appareil photo, et visez l'aperçu à l'écran. La chanson doit se lancer.</li>
+      <li><b>Téléchargez le fichier à graver</b> et envoyez-le-nous. Tout reste sur votre appareil tant que vous ne l'envoyez pas.</li>
+    </ol>
+    <p class="contact" id="contact" hidden></p>
+  </div>
+  <div>
+    <h2>Pour l'atelier de gravure</h2>
+    <ul>
+      <li>Le SVG est à taille réelle, en millimètres : à importer sans redimensionner (xTool Creative Space, LightBurn…).</li>
+      <li>Noir = gravure. Rouge = découpe, si l'option est cochée. Le texte est déjà converti en tracés, aucune police à installer.</li>
+      <li>La photo est en niveaux de gris : choisir un mode tramé (dithering) pour le bois.</li>
+      <li>Le code doit rester net : tester les réglages sur une chute de la même essence avant la plaque finale.</li>
+      <li>Un code de moins de 6 cm de large se scanne mal : préférer 15 × 20 cm ou plus.</li>
+    </ul>
+  </div>
+</section>
+<footer>Le code scannable est généré par Spotify à partir du lien. Les noms de chansons et pochettes appartiennent à leurs ayants droit.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<script>
+{
+/* ===== À personnaliser par la boutique ===== */
+const CONFIG = {
+  contact: '' // ex. 'Envoyez le fichier à atelier@exemple.fr ou par message Instagram.'
+};
+/* ========================================= */
+
+const $ = id => document.getElementById(id);
+const KEY = 'plaque-musicale-v1';
+const DEF = {link:'', title:'Notre chanson', artist:'Léa & Sam', dur:'3:30', pos:38, contrast:110, bright:0, dedic:'', fmt:'150x200', cw:150, ch:200, radius:'4', cut:false, photo:'', cover:''};
+let S = {...DEF};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+let code = null;       // {inner} groupe du code Spotify (viewBox 400x100)
+let gray = '';         // photo traitée en niveaux de gris (data URL)
+const fonts = {};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+if (CONFIG.contact) { $('contact').textContent = CONFIG.contact; $('contact').hidden = false; }
+
+/* ---------- Polices -> tracés ---------- */
+const FURL = w => `https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/files/montserrat-latin-${w}-normal.woff`;
+Promise.all([700, 500].map(w => fetch(FURL(w)).then(r => r.arrayBuffer()).then(b => { fonts[w] = opentype.parse(b); })))
+  .catch(() => {}).finally(render);
+
+function text(str, x, y, size, w, anchor, maxW) {
+  if (!str) return '';
+  const f = fonts[w];
+  if (!f) {
+    const a = anchor === 'end' ? 'end' : anchor === 'middle' ? 'middle' : 'start';
+    return `<text x="${x}" y="${y}" font-family="Montserrat,sans-serif" font-weight="${w}" font-size="${size}" text-anchor="${a}" ${maxW ? `textLength="${maxW}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(str)}</text>`;
+  }
+  let s = size, t = str, wd = f.getAdvanceWidth(t, s);
+  if (maxW && wd > maxW) {
+    s = Math.max(size * .72, size * maxW / wd); wd = f.getAdvanceWidth(t, s);
+    let base = t;
+    while (wd > maxW && base.length > 1) { base = base.slice(0, -1); t = base.trimEnd() + '…'; wd = f.getAdvanceWidth(t, s); }
+  }
+  const px = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+  return `<path d="${f.getPath(t, px, y, s).toPathData(3)}"/>`;
+}
+
+/* ---------- Icônes (boîte 24) ---------- */
+const IC = {
+  shuffle: '<path fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 17h3l9-10h4M16 4l3 3-3 3M3 7h3l2.6 2.9M12.4 14.1 15 17h4M16 14l3 3-3 3"/>',
+  prev: '<path d="M5 5h2.4v14H5zM20 5.6v12.8c0 .8-.9 1.3-1.6.8L9 12.8a1 1 0 0 1 0-1.6l9.4-6.4c.7-.5 1.6 0 1.6.8z"/>',
+  pause: '<path fill-rule="evenodd" d="M0 12a12 12 0 1 0 24 0a12 12 0 1 0-24 0zM8.6 7h2.4v10H8.6zM13 7h2.4v10H13z"/>',
+  repeat: '<path fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 12v2.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3"/>',
+  heart: '<path fill="none" stroke-width="2" stroke-linejoin="round" d="M12 20.5S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.1-8.5 11.2-8.5 11.2z"/>'
+};
+const icon = (n, cx, cy, size, flip) => {
+  const k = size / 24;
+  return `<g transform="translate(${cx - size / 2} ${cy - size / 2}) scale(${k})${flip ? ' translate(24 0) scale(-1 1)' : ''}">${IC[n]}</g>`;
+};
+
+/* ---------- Temps ---------- */
+const secs = d => { const m = /^(\d{1,2})[:.,h ](\d{1,2})$/.exec((d || '').trim()); return m ? +m[1] * 60 + +m[2] : 210; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+/* ---------- Dimensions ---------- */
+function size() {
+  if (S.fmt === 'custom') return [Math.min(600, Math.max(80, +S.cw || 150)), Math.min(800, Math.max(100, +S.ch || 200))];
+  return S.fmt.split('x').map(Number);
+}
+
+/* ---------- Construction de la plaque ---------- */
+function build(preview) {
+  const [W, H] = size();
+  const ink = preview ? '#3b2416' : '#000000';
+  const m = Math.max(8, W * .09);
+  const ded = S.dedic.trim();
+  const f = 1 + .07 + .075 + .025 + .05 + .07 + .03 + .05 + .13 + .06 + .25 + (ded ? .1 : 0);
+  const cw = Math.min(W - 2 * m, (H - 2 * m) / f);
+  const x0 = (W - cw) / 2;
+  let y = (H - cw * f) / 2;
+  const r = +S.radius;
+  const n = v => +v.toFixed(3);
+  let o = '';
+  o += `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">`;
+  if (preview) {
+    o += `<defs><linearGradient id="wd" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#e2bb8a"/><stop offset=".5" stop-color="#d4a670"/><stop offset="1" stop-color="#c48f58"/></linearGradient>
+<pattern id="gr" width="${W}" height="9" patternUnits="userSpaceOnUse"><path d="M0 3Q${W / 3} 0 ${W / 1.6} 4T${W} 3" fill="none" stroke="#8a5a2e" stroke-opacity=".16" stroke-width=".5"/><path d="M0 7.5Q${W / 2} 9 ${W} 6.5" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".4"/></pattern></defs>
+<rect width="${W}" height="${H}" rx="${r}" fill="url(#wd)"/><rect width="${W}" height="${H}" rx="${r}" fill="url(#gr)"/>`;
+  }
+  // photo
+  const img = gray || (preview ? placeholder() : '');
+  if (img) o += `<image x="${n(x0)}" y="${n(y)}" width="${n(cw)}" height="${n(cw)}" preserveAspectRatio="xMidYMid slice" href="${img}" xlink:href="${img}"${preview ? ' style="mix-blend-mode:multiply"' : ''}/>`;
+  y += cw * 1.07;
+  o += `<g fill="${ink}" stroke="${ink}" stroke-width="0">`;
+  // titre + artiste + cœur
+  y += cw * .075 * .78;
+  o += `<g stroke="none">${text(S.title, x0, n(y), cw * .075, 700, 'start', cw * .86)}</g>`;
+  o += icon('heart', x0 + cw - cw * .035, y - cw * .025, cw * .07);
+  y += cw * .025 + cw * .05;
+  o += `<g stroke="none">${text(S.artist, x0, n(y), cw * .05, 500, 'start', cw * .86)}</g>`;
+  // barre de progression
+  y += cw * .07;
+  const p = Math.min(1, Math.max(0, S.pos / 100)), px = x0 + cw * p;
+  o += `<line x1="${n(x0)}" y1="${n(y)}" x2="${n(x0 + cw)}" y2="${n(y)}" stroke-width="${n(cw * .007)}" stroke-linecap="round"/>`;
+  o += `<line x1="${n(x0)}" y1="${n(y)}" x2="${n(px)}" y2="${n(y)}" stroke-width="${n(cw * .016)}" stroke-linecap="round"/>`;
+  o += `<circle cx="${n(px)}" cy="${n(y)}" r="${n(cw * .022)}" stroke="none"/>`;
+  y += cw * .03 + cw * .035;
+  const d = secs(S.dur);
+  o += `<g stroke="none">${text(mmss(d * p), x0, n(y), cw * .035, 500)}${text(mmss(d), x0 + cw, n(y), cw * .035, 500, 'end')}</g>`;
+  // commandes
+  y += cw * .05 + cw * .065;
+  o += icon('shuffle', x0 + cw * .04, y, cw * .07) + icon('prev', x0 + cw * .27, y, cw * .075)
+     + `<g stroke="none">${icon('pause', x0 + cw * .5, y, cw * .13)}</g>`
+     + icon('prev', x0 + cw * .73, y, cw * .075, true) + icon('repeat', x0 + cw * .96, y, cw * .07);
+  y += cw * .065 + cw * .06;
+  // code Spotify
+  const k = cw / 400;
+  o += `<g stroke="none" transform="translate(${n(x0)} ${n(y)}) scale(${n(k)})">${code ? code : fakeCode()}</g>`;
+  y += cw * .25;
+  if (ded) { y += cw * .1 - cw * .03; o += `<g stroke="none">${text(ded, x0 + cw / 2, n(y), cw * .045, 500, 'middle', cw)}</g>`; }
+  o += '</g>';
+  if (S.cut && !preview) o += `<rect x="0" y="0" width="${W}" height="${H}" rx="${r}" fill="none" stroke="#ff0000" stroke-width="0.1"/>`;
+  if (S.cut && preview) o += `<rect x=".4" y=".4" width="${W - .8}" height="${H - .8}" rx="${r}" fill="none" stroke="#e0402a" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  return o + '</svg>';
+}
+
+function fakeCode() { // exemple, non scannable
+  let s = '<circle cx="50" cy="50" r="30"/>';
+  for (let i = 0; i < 23; i++) { const h = [11, 46, 25, 60, 18, 11, 39, 18, 39, 53, 53, 60, 32, 32, 46, 25, 18, 39, 60, 25, 46, 18, 11][i]; s += `<rect x="${100 + i * 12.42}" y="${50 - h / 2}" width="6.71" height="${h}" rx="3.36"/>`; }
+  return `<g opacity=".35">${s}</g>`;
+}
+
+let ph = '';
+function placeholder() {
+  if (ph) return ph;
+  const c = document.createElement('canvas'); c.width = c.height = 300;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 300, 300); g.addColorStop(0, '#fff'); g.addColorStop(1, '#bbb');
+  x.fillStyle = g; x.fillRect(0, 0, 300, 300);
+  [[90, 110, 70, '#555'], [200, 190, 90, '#888'], [150, 150, 38, '#222']].forEach(([a, b, r, col]) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); });
+  return ph = c.toDataURL('image/png');
+}
+
+/* ---------- Photo en niveaux de gris ---------- */
+function loadImg(src) {
+  return new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+}
+async function setSource(src) { // garde une version couleur carrée 900 px
+  const i = await loadImg(src);
+  const sz = Math.min(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas');
+  c.width = c.height = Math.min(900, sz);
+  c.getContext('2d').drawImage(i, (i.naturalWidth - sz) / 2, (i.naturalHeight - sz) / 2, sz, sz, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .9);
+}
+async function process() {
+  const src = S.photo || S.cover;
+  if (!src) { gray = ''; return; }
+  try {
+    const i = await loadImg(src), c = document.createElement('canvas');
+    c.width = i.naturalWidth; c.height = i.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), a = d.data, k = S.contrast / 100, b = +S.bright;
+    for (let j = 0; j < a.length; j += 4) {
+      let v = (.299 * a[j] + .587 * a[j + 1] + .114 * a[j + 2] - 128) * k + 128 + b;
+      a[j] = a[j + 1] = a[j + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+    x.putImageData(d, 0, 0); gray = c.toDataURL('image/jpeg', .9);
+  } catch (e) { gray = ''; }
+}
+
+/* ---------- Spotify ---------- */
+function parseUri(v) {
+  v = (v || '').trim();
+  let m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{22})/.exec(v);
+  if (m) return { type: m[1], id: m[2] };
+  m = /^spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]{22})$/.exec(v);
+  return m ? { type: m[1], id: m[2] } : null;
+}
+function say(t, err) { $('status').textContent = t; $('status').className = err ? 'err' : ''; }
+let seq = 0;
+async function loadLink(auto) {
+  const u = parseUri(S.link), my = ++seq;
+  code = null;
+  if (!S.link.trim()) { say(''); render(); return; }
+  if (!u) { say('Ce lien ne ressemble pas à un lien Spotify (open.spotify.com/track/…).', true); render(); return; }
+  say('Recherche de la chanson…');
+  try {
+    const t = await (await fetch(`https://scannables.scdn.co/uri/plain/svg/ffffff/black/640/spotify:${u.type}:${u.id}`)).text();
+    const doc = new DOMParser().parseFromString(t, 'image/svg+xml');
+    const root = doc.documentElement; if (root.nodeName !== 'svg') throw 0;
+    const bg = root.querySelector('rect'); if (bg && +bg.getAttribute('width') >= 399) bg.remove();
+    root.querySelectorAll('[fill]').forEach(e => e.removeAttribute('fill'));
+    if (my !== seq) return;
+    code = root.innerHTML;
+  } catch (e) { if (my === seq) say('Impossible de créer le code scannable. Vérifiez votre connexion et le lien.', true); render(); return; }
+  try {
+    const j = await (await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/${u.type}/${u.id}`)}`)).json();
+    if (my !== seq) return;
+    if (!auto && j.title) { S.title = j.title; $('title').value = j.title; if (S.artist === DEF.artist) { S.artist = ''; $('artist').value = ''; } }
+    if (!auto && j.thumbnail_url) {
+      S.cover = await setSource(j.thumbnail_url.replace('ab67616d00001e02', 'ab67616d0000b273'));
+      S.photo = ''; await process();
+    }
+    say(`Trouvé : « ${j.title || 'chanson'} ». Ajoutez l'artiste et la durée.`);
+  } catch (e) { say('Code scannable prêt. Titre et pochette introuvables : remplissez-les à la main.'); }
+  save(); render();
+}
+
+/* ---------- Rendu & stockage ---------- */
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({...S, photo: '', cover: ''})); } catch (_) {} } }
+function render() {
+  const [W, H] = size();
+  $('prev').outerHTML = build(true).replace('<svg ', '<svg id="prev" role="img" aria-label="Aperçu de la plaque" ');
+  $('dims').textContent = `${W / 10} × ${H / 10} cm${code ? '' : ' · le code affiché est un exemple : collez votre lien Spotify'}`;
+  $('dlSvg').disabled = !code;
+  $('customRow').hidden = S.fmt !== 'custom';
+}
+const fields = ['link', 'title', 'artist', 'dur', 'pos', 'contrast', 'bright', 'dedic', 'fmt', 'cw', 'ch', 'radius'];
+function fill() { fields.forEach(k => $(k).value = S[k]); $('cut').checked = S.cut; }
+fields.forEach(k => $(k).addEventListener('input', async () => {
+  S[k] = $(k).value;
+  if (k === 'link') { clearTimeout(loadLink.t); loadLink.t = setTimeout(() => loadLink(false), 350); return; }
+  if (k === 'contrast' || k === 'bright') { clearTimeout(process.t); process.t = setTimeout(async () => { await process(); render(); save(); }, 120); return; }
+  render(); save();
+}));
+$('cut').addEventListener('change', () => { S.cut = $('cut').checked; render(); save(); });
+$('file').addEventListener('change', async () => {
+  const fl = $('file').files[0]; if (!fl) return;
+  const url = URL.createObjectURL(fl);
+  try { S.photo = await setSource(url); await process(); render(); save(); } catch (e) { say('Cette image ne peut pas être lue. Essayez un JPEG ou un PNG.', true); }
+  URL.revokeObjectURL(url); $('file').value = '';
+});
+$('useCover').addEventListener('click', async () => { S.photo = ''; await process(); render(); save(); });
+$('reset').addEventListener('click', () => { S = {...DEF}; code = null; gray = ''; fill(); say(''); render(); save(); });
+$('f').addEventListener('submit', e => e.preventDefault());
+
+const slug = () => (S.title || 'plaque').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'plaque';
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('dlSvg').addEventListener('click', () => {
+  const [W, H] = size();
+  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + build(false)], {type: 'image/svg+xml'}), `plaque-${slug()}-${W}x${H}mm.svg`);
+});
+$('dlPng').addEventListener('click', async () => {
+  const [W, H] = size(), dpi = W > 250 ? 200 : 300;
+  const url = URL.createObjectURL(new Blob([build(true)], {type: 'image/svg+xml'}));
+  try {
+    const i = await loadImg(url), c = document.createElement('canvas');
+    c.width = Math.round(W / 25.4 * dpi); c.height = Math.round(H / 25.4 * dpi);
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    c.toBlob(b => download(b, `apercu-${slug()}.png`), 'image/png');
+  } catch (e) { say("L'aperçu n'a pas pu être créé sur ce navigateur.", true); }
+  URL.revokeObjectURL(url);
+});
+
+fill();
+process().then(() => { render(); if (S.link) loadLink(true); });
+}
+</script>
+</body>
+</html>
